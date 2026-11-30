@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.maven.plugin.AbstractMojo;
-import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
@@ -64,7 +63,7 @@ public class UnpackMojo extends AbstractMojo {
   /* ************************************************************************** */
   @Override
   public void execute()
-          throws MojoExecutionException, MojoFailureException {
+          throws MojoFailureException {
 
     // prepare output directory
     if (!outputDirectory.exists()) {
@@ -95,7 +94,7 @@ public class UnpackMojo extends AbstractMojo {
 
       if (!ArrayUtils.isEmpty(includes) || !ArrayUtils.isEmpty(excludes)) {
         IncludeExcludeFileSelector[] selectors
-                = new IncludeExcludeFileSelector[]{new IncludeExcludeFileSelector()};
+                = {new IncludeExcludeFileSelector()};
 
         if (ArrayUtils.isNotEmpty(excludes)) {
           selectors[0].setExcludes(excludes);
@@ -115,8 +114,7 @@ public class UnpackMojo extends AbstractMojo {
     }
   }
 
-  private List<File> getFiles(FileSet fileSet)
-          throws MojoFailureException {
+  private List<File> getFiles(FileSet fileSet) {
 
     List<File> filesToProcess = new ArrayList<>();
 

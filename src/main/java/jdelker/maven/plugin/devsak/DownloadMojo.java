@@ -51,7 +51,7 @@ import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 @Mojo(name = "download", defaultPhase = LifecyclePhase.PROCESS_SOURCES)
 public class DownloadMojo extends AbstractMojo {
 
-  final static String[] DOWNLOAD_PLUGIN = new String[]{
+  static final String[] DOWNLOAD_PLUGIN = {
     "com.googlecode.maven-download-plugin",
     "download-maven-plugin",
     "1.13.0"
@@ -93,12 +93,7 @@ public class DownloadMojo extends AbstractMojo {
   /* ************************************************************************** */
   @Override
   public void execute()
-          throws MojoExecutionException, MojoFailureException {
-
-    // prepare output directory
-//    if (!outputDirectory.exists()) {
-//      outputDirectory.mkdirs();
-//    }
+          throws MojoExecutionException {
 
     if (downloadItems == null) {
       downloadItems = new ArrayList<>();
@@ -110,7 +105,7 @@ public class DownloadMojo extends AbstractMojo {
 
     for (DownloadItem resource : downloadItems) {
       String uri = resource.getUri();
-      Objects.requireNonNull(uri, "downloadItem has no uri: " + resource.toString());
+      Objects.requireNonNull(uri, "downloadItem has no uri: " + resource);
       
       String sha256 = resource.getSha256();
       getLog().info("Downloading " + uri + (sha256 != null ? " (sha256: " + sha256 + ")" : ""));
@@ -144,9 +139,7 @@ public class DownloadMojo extends AbstractMojo {
       DownloadItems drList = (DownloadItems) context.createUnmarshaller()
               .unmarshal(resourcesFile);
       if (drList != null && drList.getDownloadItems()!= null) {
-        for (DownloadItem res : drList.getDownloadItems()) {
-          resourcesList.add(res);
-        }
+          resourcesList.addAll(drList.getDownloadItems());
       } else {
         getLog().warn("no resources found in " + resourcesFile);
       }

@@ -19,17 +19,7 @@ package jdelker.maven.plugin.devsak.util;
  * under the License.
  */
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.StringReader;
-import java.io.Writer;
-import java.util.Objects;
-
 import org.apache.maven.artifact.ArtifactUtils;
-import org.apache.maven.plugin.logging.Log;
 import org.codehaus.plexus.util.StringUtils;
 import org.eclipse.aether.artifact.Artifact;
 
@@ -41,6 +31,9 @@ import org.eclipse.aether.artifact.Artifact;
  */
 public final class DependencyUtil
 {
+    private DependencyUtil() {
+        /* This utility class should not be instantiated */
+    }
 
     /**
      * Builds the file name. If removeVersion is set, then the file name must be reconstructed from the artifactId,
@@ -97,7 +90,7 @@ public final class DependencyUtil
      * @param removeVersion Specifies if the version should be removed from the file name.
      * @param prependGroupId Specifies if the groupId should be prepended to the file name.
      * @param useBaseVersion Specifies if the baseVersion of the artifact should be used instead of the version.
-     * @param removeClassifier Specifies if the classifier of the artifact should be remved from the file name.
+     * @param removeClassifier Specifies if the classifier of the artifact should be removed from the file name.
      * @return Formatted file name in the format [groupId].artifactId-[version]-[classifier].[type]
      */
     public static String getFormattedFileName( Artifact artifact, boolean removeVersion, boolean prependGroupId,
@@ -141,132 +134,6 @@ public final class DependencyUtil
     }
 
     /**
-     * Formats the outputDirectory based on type.
-     * 
-     * @param useSubdirPerArtifact if a new sub directory should be used for each artifact.
-     * @param useRepositoryLayout if dependencies must be moved into a Maven repository layout, if set, other settings
-     *            will be ignored.
-     * @param removeVersion if the version must not be mentioned in the filename
-     * @param outputDirectory base outputDirectory.
-     * @param artifact information about the artifact.
-     * @return a formatted File object to use for output.
-     */
-    public static File getFormattedOutputDirectory( boolean useSubdirPerArtifact, boolean useRepositoryLayout,
-                                                    boolean removeVersion, File outputDirectory, Artifact artifact )
-    {
-        StringBuilder sb = new StringBuilder( 128 );
-        if ( useRepositoryLayout )
-        {
-            // group id
-            sb.append( artifact.getGroupId().replace( '.', File.separatorChar ) ).append( File.separatorChar );
-            // artifact id
-            sb.append( artifact.getArtifactId() ).append( File.separatorChar );
-            // version
-            sb.append( artifact.getBaseVersion() ).append( File.separatorChar );
-        }
-        else
-        {
-            if ( useSubdirPerArtifact )
-            {
-                String artifactString = getDependencyId( artifact, removeVersion );
-                sb.append( artifactString ).append( File.separatorChar );
-            }
-        }
-        return new File( outputDirectory, sb.toString() );
-    }
-
-    private static String getDependencyId( Artifact artifact, boolean removeVersion )
-    {
-        StringBuilder sb = new StringBuilder();
-
-        sb.append( artifact.getArtifactId() );
-
-        if ( !removeVersion )
-        {
-            sb.append( "-" );
-            sb.append( artifact.getVersion() );
-        }
-
-        if ( StringUtils.isNotEmpty( artifact.getClassifier() ) )
-        {
-            sb.append( "-" );
-            sb.append( artifact.getClassifier() );
-        }
-
-        return sb.toString();
-    }
-
-    /**
-     * Writes the specified string to the specified file.
-     * 
-     * @param string the string to write
-     * @param file the file to write to
-     * @param append append to existing file or not
-     * @param log ignored
-     * @throws IOException if an I/O error occurs
-     * @deprecated specify an encoding instead of a log
-     */
-    @Deprecated
-    public static synchronized void write( String string, File file, boolean append, Log log )
-        throws IOException
-    {
-        write( string, file, append, "UTF-8" );
-    }
-    
-    /**
-     * Writes the specified string to the specified file.
-     * 
-     * @param string the string to write
-     * @param file the file to write to
-     * @param append append to existing file or not
-     * @param encoding character set name
-     * @throws IOException if an I/O error occurs
-     */
-    public static synchronized void write( String string, File file, boolean append, String encoding )
-        throws IOException
-    {
-        file.getParentFile().mkdirs(); 
-
-        try ( Writer writer = new OutputStreamWriter( new FileOutputStream( file, append ), encoding ) )
-        {
-            writer.write( string );
-        }
-    }
-
-    /**
-     * Writes the specified string to the log at info level.
-     * 
-     * @param string the string to write
-     * @param log where to log information
-     * @throws IOException if an I/O error occurs
-     */
-    public static synchronized void log( String string, Log log )
-        throws IOException
-    {
-        BufferedReader reader = new BufferedReader( new StringReader( string ) );
-
-        String line;
-
-        while ( ( line = reader.readLine() ) != null )
-        {
-            log.info( line );
-        }
-
-        reader.close();
-    }
-
-    /**
-     * Mainly used to parse excludes, includes configuration.
-     * 
-     * @param str the string to split
-     * @return the result items
-     */
-    public static String[] tokenizer( String str )
-    {
-        return StringUtils.split( cleanToBeTokenizedString( str ), "," );
-    }
-
-    /**
      * Clean up configuration string before it can be tokenized.
      * 
      * @param str the string which should be cleaned
@@ -278,7 +145,7 @@ public final class DependencyUtil
         if ( !StringUtils.isEmpty( str ) )
         {
             // remove initial and ending spaces, plus all spaces next to commas
-            ret = str.trim().replaceAll( "[\\s]*,[\\s]*", "," );
+            ret = str.trim().replaceAll("\\s*,\\s*", "," );
         }
 
         return ret;

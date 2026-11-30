@@ -66,14 +66,14 @@ import org.eclipse.aether.util.filter.PatternInclusionsDependencyFilter;
  * @author delker
  * @since 1.0
  */
-@Mojo(name = "copy-with-dependencies", defaultPhase = LifecyclePhase.PREPARE_PACKAGE, requiresProject = true, threadSafe = true)
+@Mojo(name = "copy-with-dependencies", defaultPhase = LifecyclePhase.PREPARE_PACKAGE, threadSafe = true)
 public class CopyWithDependenciesMojo extends AbstractMojo {
 
   public static final String TRACKING_FILENAME = "copy-with-dependencies.tracking";
 
   /**
    * Collection of ArtifactItems to work on.
-   *
+   * <p>
    * See <a href="./usage.html">Usage</a> for details.
    */
   @Parameter
@@ -302,7 +302,7 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     private String version = null;
 
     /**
-     * Type of Artifact (War,Jar,etc)
+     * Type of Artifact (WAR, JAR, etc.)
      *
      * @parameter
      * @required
