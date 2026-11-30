@@ -24,24 +24,31 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.AbstractMojo;
+import org.apache.maven.plugin.BuildPluginManager;
+import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugins.annotations.Component;
+import org.apache.maven.plugins.annotations.LifecyclePhase;
+import org.apache.maven.plugins.annotations.Mojo;
+import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.project.MavenProject;
+
 import java.io.File;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import org.apache.commons.io.FilenameUtils;
-import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.AbstractMojo;
-import org.apache.maven.plugin.BuildPluginManager;
-import org.apache.maven.plugin.MojoExecutionException;
-import org.apache.maven.plugin.MojoFailureException;
-import org.apache.maven.plugins.annotations.Component;
-import org.apache.maven.plugins.annotations.LifecyclePhase;
-import org.apache.maven.plugins.annotations.Mojo;
-import org.apache.maven.plugins.annotations.Parameter;
-import org.apache.maven.project.MavenProject;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
+
+import static org.twdata.maven.mojoexecutor.MojoExecutor.configuration;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.element;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.executeMojo;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.executionEnvironment;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.goal;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.name;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.plugin;
 
 /**
  * Maven goal for bulk fetching files.
@@ -51,10 +58,10 @@ import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 @Mojo(name = "download", defaultPhase = LifecyclePhase.PROCESS_SOURCES)
 public class DownloadMojo extends AbstractMojo {
 
-  final static String[] DOWNLOAD_PLUGIN = new String[]{
-    "com.googlecode.maven-download-plugin",
-    "download-maven-plugin",
-    "1.6.7"
+  static final String[] DOWNLOAD_PLUGIN = {
+      "com.googlecode.maven-download-plugin",
+      "download-maven-plugin",
+      "1.13.0"
   };
 
   /**
@@ -93,12 +100,7 @@ public class DownloadMojo extends AbstractMojo {
   /* ************************************************************************** */
   @Override
   public void execute()
-          throws MojoExecutionException, MojoFailureException {
-
-    // prepare output directory
-//    if (!outputDirectory.exists()) {
-//      outputDirectory.mkdirs();
-//    }
+      throws MojoExecutionException {
 
     if (downloadItems == null) {
       downloadItems = new ArrayList<>();
@@ -110,43 +112,41 @@ public class DownloadMojo extends AbstractMojo {
 
     for (DownloadItem resource : downloadItems) {
       String uri = resource.getUri();
-      Objects.requireNonNull(uri, "downloadItem has no uri: " + resource.toString());
-      
+      Objects.requireNonNull(uri, "downloadItem has no uri: " + resource);
+
       String sha256 = resource.getSha256();
       getLog().info("Downloading " + uri + (sha256 != null ? " (sha256: " + sha256 + ")" : ""));
 
       String destDir = resource.getTargetDir() != null ?
-              resource.getTargetDir() : outputDirectory;
-      
+          resource.getTargetDir() : outputDirectory;
+
       executeMojo(
-              plugin(DOWNLOAD_PLUGIN[0], DOWNLOAD_PLUGIN[1], DOWNLOAD_PLUGIN[2]),
-              goal("wget"),
-              configuration(
-                      element(name("uri"), uri),
-                      element(name("outputFileName"), resource.getTargetName()),
-                      element(name("outputDirectory"), destDir),
-                      element(name("unpack"), String.valueOf(unpack)),
-                      element(name("sha256"), sha256)
-              ),
-              executionEnvironment(
-                      mavenProject,
-                      mavenSession,
-                      pluginManager
-              )
+          plugin(DOWNLOAD_PLUGIN[0], DOWNLOAD_PLUGIN[1], DOWNLOAD_PLUGIN[2]),
+          goal("wget"),
+          configuration(
+              element(name("uri"), uri),
+              element(name("outputFileName"), resource.getTargetName()),
+              element(name("outputDirectory"), destDir),
+              element(name("unpack"), String.valueOf(unpack)),
+              element(name("sha256"), sha256)
+          ),
+          executionEnvironment(
+              mavenProject,
+              mavenSession,
+              pluginManager
+          )
       );
     }
   }
 
   private void addResourcesFromFile(final File resourcesFile, final List<DownloadItem> resourcesList)
-          throws MojoExecutionException {
+      throws MojoExecutionException {
     try {
       JAXBContext context = JAXBContext.newInstance(DownloadItems.class);
       DownloadItems drList = (DownloadItems) context.createUnmarshaller()
-              .unmarshal(resourcesFile);
-      if (drList != null && drList.getDownloadItems()!= null) {
-        for (DownloadItem res : drList.getDownloadItems()) {
-          resourcesList.add(res);
-        }
+          .unmarshal(resourcesFile);
+      if (drList != null && drList.getDownloadItems() != null) {
+        resourcesList.addAll(drList.getDownloadItems());
       } else {
         getLog().warn("no resources found in " + resourcesFile);
       }
@@ -202,8 +202,8 @@ public class DownloadMojo extends AbstractMojo {
 
     public String getTargetName() {
       return targetName != null || uri == null
-              ? targetName
-              : FilenameUtils.getName(uri.getPath());
+          ? targetName
+          : FilenameUtils.getName(uri.getPath());
     }
 
     public final void setTargetName(String targetName) {

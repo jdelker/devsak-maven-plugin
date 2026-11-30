@@ -12,12 +12,8 @@
  */
 package jdelker.maven.plugin.devsak;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.maven.plugin.AbstractMojo;
-import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
@@ -28,6 +24,10 @@ import org.apache.maven.shared.model.fileset.util.FileSetManager;
 import org.codehaus.plexus.archiver.UnArchiver;
 import org.codehaus.plexus.archiver.manager.ArchiverManager;
 import org.codehaus.plexus.components.io.fileselectors.IncludeExcludeFileSelector;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Goal for unpacking files
@@ -64,7 +64,7 @@ public class UnpackMojo extends AbstractMojo {
   /* ************************************************************************** */
   @Override
   public void execute()
-          throws MojoExecutionException, MojoFailureException {
+      throws MojoFailureException {
 
     // prepare output directory
     if (!outputDirectory.exists()) {
@@ -80,6 +80,7 @@ public class UnpackMojo extends AbstractMojo {
 
   /**
    * @param file {@link File}
+   *
    * @throws MojoFailureException in case of an error.
    */
   protected void unpack(File file) throws MojoFailureException {
@@ -95,7 +96,7 @@ public class UnpackMojo extends AbstractMojo {
 
       if (!ArrayUtils.isEmpty(includes) || !ArrayUtils.isEmpty(excludes)) {
         IncludeExcludeFileSelector[] selectors
-                = new IncludeExcludeFileSelector[]{new IncludeExcludeFileSelector()};
+            = {new IncludeExcludeFileSelector()};
 
         if (ArrayUtils.isNotEmpty(excludes)) {
           selectors[0].setExcludes(excludes);
@@ -107,16 +108,15 @@ public class UnpackMojo extends AbstractMojo {
 
         unArchiver.setFileSelectors(selectors);
       }
-      
+
       unArchiver.extract();
-      
+
     } catch (Exception ex) {
       throw new MojoFailureException("Unpack failed", ex);
     }
   }
 
-  private List<File> getFiles(FileSet fileSet)
-          throws MojoFailureException {
+  private List<File> getFiles(FileSet fileSet) {
 
     List<File> filesToProcess = new ArrayList<>();
 

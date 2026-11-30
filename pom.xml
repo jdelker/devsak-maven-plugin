@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.github.jdelker</groupId>
   <artifactId>devsak-maven-plugin</artifactId>
-  <version>2.2</version>
+  <version>2.3</version>
   <packaging>maven-plugin</packaging>
 
   <name>Developer's-Swiss-Army-Knife Maven Plugin</name>
@@ -33,18 +34,18 @@
     <url>https://github.com/jdelker/devsak-maven-plugin/issues</url>
     <system>GitHub Issues</system>
   </issueManagement>
-    
+
   <scm>
     <connection>scm:git:https://github.com/jdelker/devsak-maven-plugin.git</connection>
     <developerConnection>scm:git:ssh://git@github.com/jdelker/devsak-maven-plugin.git</developerConnection>
     <url>https://github.com/jdelker/devsak-maven-plugin.git</url>
     <tag>HEAD</tag>
   </scm>
-  
+
   <distributionManagement>
     <snapshotRepository>
-      <id>sonatype-nexus-snapshots</id>
-      <url>https://oss.sonatype.org/content/repositories/snapshots/</url>
+      <id>central</id>
+      <url>https://central.sonatype.com/repository/maven-snapshots/</url>
     </snapshotRepository>
     <site>
       <id>github</id>
@@ -59,13 +60,12 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>11</maven.compiler.release>
-    <maven.version>3.6.3</maven.version>
-    <supported.java.version>1.8</supported.java.version>
-        
+    <maven.version>3.9.16</maven.version>
+
     <!--Dependency versions-->
     <httpclient.version>4.5.14</httpclient.version>
     <jaxb-runtime.version>4.0.0</jaxb-runtime.version>
-    
+
     <!--Plugin versions-->
     <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
     <maven.invoker-version>3.0.1</maven.invoker-version>
@@ -76,11 +76,46 @@
     <maven-gpg-plugin.version>3.0.1</maven-gpg-plugin.version>
     <maven-enforcer-plugin.version>3.3.0</maven-enforcer-plugin.version>
     <nexus-staging-maven-plugin.version>1.6.13</nexus-staging-maven-plugin.version>
-    
+
     <!-- mockserver -->
     <mockserver.version>5.15.0</mockserver.version>
     <mockserver.serverPort>18321</mockserver.serverPort>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.codehaus.plexus</groupId>
+        <artifactId>plexus-component-annotations</artifactId>
+        <version>1.5.5</version>
+      </dependency>
+      <dependency>
+        <groupId>commons-io</groupId>
+        <artifactId>commons-io</artifactId>
+        <version>2.22.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.slf4j</groupId>
+        <artifactId>slf4j-api</artifactId>
+        <version>1.7.36</version>
+      </dependency>
+      <dependency>
+        <groupId>org.codehaus.plexus</groupId>
+        <artifactId>plexus-utils</artifactId>
+        <version>2.0.5</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.maven.wagon</groupId>
+        <artifactId>wagon-provider-api</artifactId>
+        <version>2.10</version>
+      </dependency>
+      <dependency>
+        <groupId>commons-codec</groupId>
+        <artifactId>commons-codec</artifactId>
+        <version>1.19.0</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -128,24 +163,18 @@
     <dependency>
       <groupId>org.codehaus.plexus</groupId>
       <artifactId>plexus-archiver</artifactId>
-      <version>4.9.0</version>
+      <version>4.16.0</version>
       <type>jar</type>
     </dependency>
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
-      <version>3.12.0</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.maven.shared</groupId>
-      <artifactId>maven-artifact-transfer</artifactId>
-      <version>0.13.1</version>
-      <type>jar</type>
+      <version>3.18.0</version>
     </dependency>
     <dependency>
       <groupId>org.twdata.maven</groupId>
       <artifactId>mojo-executor</artifactId>
-      <version>2.3.2</version>
+      <version>2.4.1</version>
     </dependency>
     <dependency>
       <groupId>org.apache.httpcomponents</groupId>
@@ -184,17 +213,13 @@
         <targetPath>${project.build.directory}/it/files</targetPath>
       </testResource>
     </testResources>
-    
+
     <pluginManagement>
       <plugins>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
           <version>${maven-compiler-plugin.version}</version>
-          <configuration>
-            <source>${supported.java.version}</source>
-            <target>${supported.java.version}</target>
-          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -252,8 +277,13 @@
           <artifactId>gitflow-maven-plugin</artifactId>
           <version>1.20.0</version>
           <configuration>
-            <gitFlowConfig> 
-              <productionBranch>main</productionBranch> 
+            <allowSnapshots>false</allowSnapshots>
+            <useSnapshotInRelease>true</useSnapshotInRelease>
+            <useSnapshotInHotfix>true</useSnapshotInHotfix>
+            <skipTestProject>true</skipTestProject>
+            <commitDevelopmentVersionAtStart>true</commitDevelopmentVersionAtStart>
+            <gitFlowConfig>
+              <productionBranch>main</productionBranch>
             </gitFlowConfig>
           </configuration>
         </plugin>
@@ -276,8 +306,9 @@
                   <version>${maven.version}</version>
                 </requireMavenVersion>
                 <requireJavaVersion>
-                  <version>${supported.java.version}</version>
+                  <version>${maven.compiler.release}</version>
                 </requireJavaVersion>
+                <dependencyConvergence/>
               </rules>
             </configuration>
           </execution>
@@ -305,19 +336,6 @@
           </execution>
         </executions>
       </plugin>
-      <plugin>
-        <groupId>org.sonatype.plugins</groupId>
-        <artifactId>nexus-staging-maven-plugin</artifactId>
-        <version>${nexus-staging-maven-plugin.version}</version>
-        <extensions>true</extensions>
-        <configuration>
-          <serverId>sonatype-nexus-snapshots</serverId>
-          <nexusUrl>https://oss.sonatype.org/</nexusUrl>
-          <autoReleaseAfterClose>true</autoReleaseAfterClose>
-          <stagingProgressPauseDurationSeconds>10</stagingProgressPauseDurationSeconds>
-          <stagingProgressTimeoutMinutes>10</stagingProgressTimeoutMinutes>
-        </configuration>
-      </plugin>
     </plugins>
   </build>
 
@@ -336,7 +354,7 @@
       </plugin>
     </plugins>
   </reporting>
-    
+
   <profiles>
     <profile>
       <id>it</id>
@@ -402,7 +420,7 @@
         </plugins>
       </build>
     </profile>
-    
+
     <profile>
       <id>release</id>
       <repositories>
@@ -470,16 +488,14 @@
             </executions>
           </plugin>
           <plugin>
-            <groupId>org.sonatype.plugins</groupId>
-            <artifactId>nexus-staging-maven-plugin</artifactId>
-            <version>${nexus-staging-maven-plugin.version}</version>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
             <extensions>true</extensions>
             <configuration>
-              <serverId>sonatype-nexus-staging</serverId>
-              <nexusUrl>https://oss.sonatype.org/</nexusUrl>
-              <autoReleaseAfterClose>true</autoReleaseAfterClose>
-              <stagingProgressPauseDurationSeconds>10</stagingProgressPauseDurationSeconds>
-              <stagingProgressTimeoutMinutes>10</stagingProgressTimeoutMinutes>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
             </configuration>
           </plugin>
         </plugins>

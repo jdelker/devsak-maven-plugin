@@ -1,30 +1,23 @@
 name: publish-snapshot
 
 on:
-  workflow_run:
-    workflows:
-      - devsak-maven-plugin-ci
-    branches: develop
-    types:
-      - completed
+  workflow_call:
+  workflow_dispatch:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out code
         uses: actions/checkout@v4
-        with:
-          ref: develop
 
-      - name: Set up Java/Maven Central Repository
-        uses: actions/setup-java@v3
+      - name: Set up Java and Maven settings
+        uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
-          java-version: '19'
-          server-id: sonatype-nexus-snapshots
+          distribution: temurin
+          java-version: '21'
+          server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
@@ -33,12 +26,21 @@ jobs:
       - name: Set up Maven
         uses: stCarolas/setup-maven@v4.5
         with:
-          maven-version: 3.9.2
+          maven-version: 3.9.16
 
-      - name: Publish to Sonatype Snapshots Repository
-        run: mvn clean deploy -DskipTests
+      - name: Debug credentials
+        run: |
+          echo "user length: ${#MAVEN_USERNAME}"
+          echo "token length: ${#MAVEN_PASSWORD}"
+          sed -E 's#(<(username|password)>).*(</)#\1***\3#' ~/.m2/settings.xml | grep -A4 '<server>'
         env:
-          MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
-          MAVEN_PASSWORD: ${{ secrets.OSSRH_TOKEN }}
+          MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN }}
+
+      - name: Build and push to Sonatype Snapshots Repository
+        run: mvn --batch-mode clean deploy -DkipTests
+        env:
+          MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
 
