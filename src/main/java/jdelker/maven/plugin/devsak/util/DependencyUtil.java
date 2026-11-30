@@ -28,10 +28,10 @@ import java.io.StringReader;
 import java.io.Writer;
 import java.util.Objects;
 
-import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.ArtifactUtils;
 import org.apache.maven.plugin.logging.Log;
 import org.codehaus.plexus.util.StringUtils;
+import org.eclipse.aether.artifact.Artifact;
 
 /**
  * Utility class with static helper methods.
@@ -51,7 +51,7 @@ public final class DependencyUtil
      * @return Formatted file name in the format artifactId-[version]-[classifier].[type]
      * @see #getFormattedFileName(Artifact, boolean, boolean)
      */
-    public static String getFormattedFileName( Artifact artifact, boolean removeVersion )
+    public static String getFormattedFileName(Artifact artifact, boolean removeVersion )
     {
         return getFormattedFileName( artifact, removeVersion, false );
     }
@@ -135,7 +135,7 @@ public final class DependencyUtil
         }
         destFileName.append( artifact.getArtifactId() ).append( versionString );
         destFileName.append( classifierString ).append( "." );
-        destFileName.append( artifact.getArtifactHandler().getExtension() );
+        destFileName.append( artifact.getExtension() );
 
         return destFileName.toString();
     }
@@ -143,8 +143,6 @@ public final class DependencyUtil
     /**
      * Formats the outputDirectory based on type.
      * 
-     * @param useSubdirsPerScope if a new sub directory should be used for each scope.
-     * @param useSubdirsPerType if a new sub directory should be used for each type.
      * @param useSubdirPerArtifact if a new sub directory should be used for each artifact.
      * @param useRepositoryLayout if dependencies must be moved into a Maven repository layout, if set, other settings
      *            will be ignored.
@@ -153,8 +151,7 @@ public final class DependencyUtil
      * @param artifact information about the artifact.
      * @return a formatted File object to use for output.
      */
-    public static File getFormattedOutputDirectory( boolean useSubdirsPerScope, boolean useSubdirsPerType,
-                                                    boolean useSubdirPerArtifact, boolean useRepositoryLayout,
+    public static File getFormattedOutputDirectory( boolean useSubdirPerArtifact, boolean useRepositoryLayout,
                                                     boolean removeVersion, File outputDirectory, Artifact artifact )
     {
         StringBuilder sb = new StringBuilder( 128 );
@@ -169,14 +166,6 @@ public final class DependencyUtil
         }
         else
         {
-            if ( useSubdirsPerScope )
-            {
-                sb.append( artifact.getScope() ).append( File.separatorChar );
-            }
-            if ( useSubdirsPerType )
-            {
-                sb.append( artifact.getType() ).append( "s" ).append( File.separatorChar );
-            }
             if ( useSubdirPerArtifact )
             {
                 String artifactString = getDependencyId( artifact, removeVersion );
@@ -202,15 +191,6 @@ public final class DependencyUtil
         {
             sb.append( "-" );
             sb.append( artifact.getClassifier() );
-        }
-
-        // if the classifier and type are the same (sources), then don't
-        // repeat.
-        // avoids names like foo-sources-sources
-        if ( !Objects.equals( artifact.getClassifier(), artifact.getType() ) )
-        {
-            sb.append( "-" );
-            sb.append( artifact.getType() );
         }
 
         return sb.toString();

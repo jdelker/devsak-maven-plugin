@@ -22,15 +22,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import jdelker.maven.plugin.devsak.util.DependencyUtil;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.ArtifactUtils;
+
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -41,16 +40,24 @@ import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.DefaultProjectBuildingRequest;
 import org.apache.maven.project.ProjectBuildingRequest;
-import org.apache.maven.shared.artifact.filter.resolve.AndFilter;
-import org.apache.maven.shared.artifact.filter.resolve.PatternExclusionsFilter;
-import org.apache.maven.shared.artifact.filter.resolve.PatternInclusionsFilter;
-import org.apache.maven.shared.artifact.filter.resolve.TransformableFilter;
-import org.apache.maven.shared.transfer.artifact.resolve.ArtifactResult;
-import org.apache.maven.shared.transfer.dependencies.DefaultDependableCoordinate;
-import org.apache.maven.shared.transfer.dependencies.DependableCoordinate;
-import org.apache.maven.shared.transfer.dependencies.resolve.DependencyResolver;
-import org.apache.maven.shared.transfer.dependencies.resolve.DependencyResolverException;
 import org.codehaus.plexus.util.FileUtils;
+import org.eclipse.aether.RepositorySystem;
+import org.eclipse.aether.RepositorySystemSession;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.ArtifactType;
+import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.collection.CollectRequest;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.graph.DependencyFilter;
+import org.eclipse.aether.repository.RemoteRepository;
+import org.eclipse.aether.resolution.ArtifactResult;
+import org.eclipse.aether.resolution.DependencyRequest;
+import org.eclipse.aether.resolution.DependencyResolutionException;
+import org.eclipse.aether.resolution.DependencyResult;
+import org.eclipse.aether.util.artifact.JavaScopes;
+import org.eclipse.aether.util.filter.AndDependencyFilter;
+import org.eclipse.aether.util.filter.PatternExclusionsDependencyFilter;
+import org.eclipse.aether.util.filter.PatternInclusionsDependencyFilter;
 
 /**
  * Goal that copies an artifact, including its dependencies from the repository
@@ -97,7 +104,13 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
   protected MavenSession session;
 
   @Component
-  private DependencyResolver dependencyResolver;
+  private RepositorySystem repoSystem;
+
+  @Parameter(defaultValue = "${repositorySystemSession}", readonly = true, required = true)
+  private RepositorySystemSession repoSession;
+
+  @Parameter(defaultValue = "${project.remoteProjectRepositories}", readonly = true, required = true)
+  private List<RemoteRepository> remoteRepos;
 
   private final Set<String> copiedArtifacts = new HashSet<>();
 
@@ -149,25 +162,33 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     }
 
     // handle filters
-    TransformableFilter filter = getFilter(artifactItem);
+    DependencyFilter filter = getFilter(artifactItem);
 
     try {
-      DefaultDependableCoordinate coordinate = new DefaultDependableCoordinate();
-      coordinate.setGroupId(artifactItem.getGroupId());
-      coordinate.setArtifactId(artifactItem.getArtifactId());
-      coordinate.setVersion(artifactItem.getVersion());
-      coordinate.setType(artifactItem.getType());
+      // "type" (jar, test-jar, ejb...) must be mapped to extension/classifier
+      String type = artifactItem.getType();
+      ArtifactType artifactType = repoSession.getArtifactTypeRegistry().get(type);
+      String extension = artifactType != null ? artifactType.getExtension() : type;
+      String classifier = artifactItem.getClassifier() != null
+              ? artifactItem.getClassifier()
+              : (artifactType != null ? artifactType.getClassifier() : "");
 
-      Iterable<ArtifactResult> arList
-              = dependencyResolver.resolveDependencies(getProjectBuildingRequest(), coordinate, filter);
-      if (arList != null) {
-        for (ArtifactResult ar : arList) {
-          Artifact a = ar.getArtifact();
-          File destFile = new File(outputDir, DependencyUtil.getFormattedFileName(a, false));
-          copyFile(a.getFile(), destFile);
-        }
+      Artifact root = new DefaultArtifact(
+              artifactItem.getGroupId(), artifactItem.getArtifactId(),
+              classifier, extension, artifactItem.getVersion());
+
+      CollectRequest collectRequest =
+              new CollectRequest(new Dependency(root, JavaScopes.COMPILE), remoteRepos);
+      DependencyRequest request = new DependencyRequest(collectRequest, filter);
+
+      DependencyResult result = repoSystem.resolveDependencies(repoSession, request);
+
+      for (ArtifactResult ar : result.getArtifactResults()) {
+        Artifact a = ar.getArtifact();
+        File destFile = new File(outputDir, DependencyUtil.getFormattedFileName(a, false));
+        copyFile(a.getFile(), destFile);
       }
-    } catch (DependencyResolverException ex) {
+    } catch (DependencyResolutionException ex) {
       throw new MojoExecutionException("failed to copy dependencies", ex);
     }
   }
@@ -196,10 +217,7 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
    * @return ProjectBuildingRequest
    */
   public ProjectBuildingRequest getProjectBuildingRequest() {
-    ProjectBuildingRequest pbr
-            = new DefaultProjectBuildingRequest(session.getProjectBuildingRequest());
-
-    return pbr;
+    return new DefaultProjectBuildingRequest(session.getProjectBuildingRequest());
   }
 
   private void readTrackingFile() throws MojoFailureException {
@@ -227,19 +245,30 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     }
   }
 
-  private TransformableFilter getFilter(ArtifactItem artifactItem) {
-    List<TransformableFilter> filterList = new ArrayList<>();
+  private DependencyFilter getFilter(ArtifactItem artifactItem) {
+    List<DependencyFilter> filterList = new ArrayList<>();
 
     String excludes = artifactItem.getExcludes();
     if (StringUtils.isNotEmpty(excludes)) {
-      filterList.add(new PatternExclusionsFilter(Arrays.asList(excludes.split(","))));
+      filterList.add(new PatternExclusionsDependencyFilter(splitPatterns(excludes)));
     }
     String includes = artifactItem.getIncludes();
     if (StringUtils.isNotEmpty(includes)) {
-      filterList.add(new PatternInclusionsFilter(Arrays.asList(includes.split(","))));
+      filterList.add(new PatternInclusionsDependencyFilter(splitPatterns(includes)));
     }
 
-    return filterList.isEmpty() ? null : new AndFilter(filterList);
+    return filterList.isEmpty() ? null : new AndDependencyFilter(filterList);
+  }
+
+  private static List<String> splitPatterns(String patterns) {
+    List<String> result = new ArrayList<>();
+    for (String p : patterns.split(",")) {
+      String trimmed = p.trim();
+      if (!trimmed.isEmpty()) {
+        result.add(trimmed);
+      }
+    }
+    return result;
   }
 
   /**
@@ -247,8 +276,7 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
    *
    * @author jdelker
    */
-  public static class ArtifactItem
-          implements DependableCoordinate {
+  public static class ArtifactItem {
 
     /**
      * Group Id of Artifact
@@ -329,7 +357,6 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     /**
      * @return Returns the artifactId.
      */
-    @Override
     public String getArtifactId() {
       return artifactId;
     }
@@ -344,7 +371,6 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     /**
      * @return Returns the groupId.
      */
-    @Override
     public String getGroupId() {
       return groupId;
     }
@@ -359,7 +385,6 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     /**
      * @return Returns the type.
      */
-    @Override
     public String getType() {
       return type;
     }
@@ -374,7 +399,6 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     /**
      * @return Returns the version.
      */
-    @Override
     public String getVersion() {
       return version;
     }
@@ -396,7 +420,6 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     /**
      * @return Classifier.
      */
-    @Override
     public String getClassifier() {
       return classifier;
     }
