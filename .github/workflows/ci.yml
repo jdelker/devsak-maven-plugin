@@ -24,7 +24,7 @@ jobs:
         uses: s4u/setup-maven-action@v1.8.0
         with:
           java-version: ${{ matrix.java-version }}
-          maven-version: '3.9.2'
+          maven-version: '3.9.16'
 
       - name: Test Build with Maven
         run: mvn clean verify

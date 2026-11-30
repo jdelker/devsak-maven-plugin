@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@v4
-        
+
       - name: Set up Java and Maven settings
         uses: actions/setup-java@v4
         with:
@@ -26,7 +26,7 @@ jobs:
       - name: Set up Maven
         uses: stCarolas/setup-maven@v4.5
         with:
-          maven-version: 3.9.2
+          maven-version: 3.9.16
 
       - name: Debug credentials
         run: |

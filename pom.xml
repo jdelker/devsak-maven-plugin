@@ -59,7 +59,7 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>11</maven.compiler.release>
-    <maven.version>3.6.3</maven.version>
+    <maven.version>3.9.16</maven.version>
 
     <!--Dependency versions-->
     <httpclient.version>4.5.14</httpclient.version>
