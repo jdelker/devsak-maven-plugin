@@ -19,15 +19,6 @@
  */
 package jdelker.maven.plugin.devsak;
 
-import java.io.File;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import org.apache.http.HttpHost;
 import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.UsernamePasswordCredentials;
@@ -61,27 +52,23 @@ import org.eclipse.aether.repository.AuthenticationContext;
 import org.eclipse.aether.repository.Proxy;
 import org.eclipse.aether.repository.RemoteRepository;
 
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 /**
  * Uploads file to remote repository.
  *
  */
 @Mojo(name = "upload", requiresProject = false, defaultPhase = LifecyclePhase.DEPLOY)
 public class UploadMojo
-        extends AbstractMojo {
-
-  /**
-   * The path to the file to be uploaded.
-   *
-   */
-  @Parameter(property = "upload.file")
-  private File file;
-
-  /**
-   * Alternate parameter to specify a set of files to upload.
-   *
-   */
-  @Parameter
-  private FileSet fileSet;
+    extends AbstractMojo {
 
   /**
    * The serverId in settings.xml with credentials to use.
@@ -89,60 +76,63 @@ public class UploadMojo
    */
   @Parameter(property = "upload.serverId")
   protected String serverId;
-
   /**
    * The base URL of the server, ie <a href="http://server.example.com/">...</a>.
    *
    */
   @Parameter(property = "upload.serverUrl")
   protected String serverUrl;
-
-  /**
-   * The server path where the file will be uploaded, ie path/to/file.ext. Will
-   * be appended to the <i>serverUrl</i> parameter.
-   *
-   */
-  @Parameter(property = "upload.serverPath", defaultValue="/")
-  private String serverPath;
-
-  /**
-   * If true, do not fail build when file is missing.
-   *
-   */
-  @Parameter(property = "upload.ignoreMissing", defaultValue = "false")
-  private boolean ignoreMissingFile;
-
   @Parameter(defaultValue = "${session}", readonly = true, required = true)
   protected MavenSession session;
-
   /**
    * Set to true to skip execution.
    *
    */
   @Parameter(property = "upload.skip", defaultValue = "false")
   protected boolean skip;
-
   /**
    * Set to true if the server requires credentials in the initial request.
    *
    */
   @Parameter(property = "upload.preemptiveAuth", defaultValue = "false")
   protected boolean preemptiveAuth;
-
   /**
    * Custom HTTP headers to add to each request.
    *
    */
   @Parameter
   protected Map<String, String> headers;
-
   /**
    * Use POST instead of PUT
    *
    */
   @Parameter(property = "upload.post", defaultValue = "false")
   protected boolean usePOST;
-
+  /**
+   * The path to the file to be uploaded.
+   *
+   */
+  @Parameter(property = "upload.file")
+  private File file;
+  /**
+   * Alternate parameter to specify a set of files to upload.
+   *
+   */
+  @Parameter
+  private FileSet fileSet;
+  /**
+   * The server path where the file will be uploaded, ie path/to/file.ext. Will
+   * be appended to the <i>serverUrl</i> parameter.
+   *
+   */
+  @Parameter(property = "upload.serverPath", defaultValue = "/")
+  private String serverPath;
+  /**
+   * If true, do not fail build when file is missing.
+   *
+   */
+  @Parameter(property = "upload.ignoreMissing", defaultValue = "false")
+  private boolean ignoreMissingFile;
 
   @Override
   public void execute() throws MojoExecutionException {
@@ -190,7 +180,7 @@ public class UploadMojo
   }
 
   protected CloseableHttpClient getHttpClient(RemoteRepository repository)
-          throws MojoExecutionException {
+      throws MojoExecutionException {
     HttpClientBuilder clientBuilder = HttpClients.custom();
     CredentialsProvider credsProvider = null;
     RepositorySystemSession repoSession = session.getRepositorySession();
@@ -203,8 +193,9 @@ public class UploadMojo
         getLog().debug("Found credentials: username=" + username);
         credsProvider = new BasicCredentialsProvider();
         credsProvider.setCredentials(
-                new AuthScope(AuthScope.ANY),
-                new UsernamePasswordCredentials(username, password));
+            new AuthScope(AuthScope.ANY),
+            new UsernamePasswordCredentials(username, password)
+        );
         clientBuilder.setDefaultCredentialsProvider(credsProvider);
       }
     }
@@ -227,8 +218,9 @@ public class UploadMojo
               clientBuilder.setDefaultCredentialsProvider(credsProvider);
             }
             credsProvider.setCredentials(
-                    new AuthScope(proxyHost),
-                    new UsernamePasswordCredentials(proxyUser, proxyPassword));
+                new AuthScope(proxyHost),
+                new UsernamePasswordCredentials(proxyUser, proxyPassword)
+            );
             clientBuilder.setProxyAuthenticationStrategy(new ProxyAuthenticationStrategy());
           }
         }
@@ -240,7 +232,7 @@ public class UploadMojo
   }
 
   protected void uploadFile(CloseableHttpClient client, File file, String targetUrl)
-          throws MojoExecutionException {
+      throws MojoExecutionException {
     getLog().info("Uploading " + file.getAbsolutePath() + " to " + targetUrl);
     HttpEntityEnclosingRequestBase request;
     if (usePOST) {

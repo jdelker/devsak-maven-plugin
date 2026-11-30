@@ -36,7 +36,7 @@ jobs:
         env:
           MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN }}
-          
+
       - name: Build and push to Sonatype Snapshots Repository
         run: mvn --batch-mode clean deploy -DkipTests
         env:

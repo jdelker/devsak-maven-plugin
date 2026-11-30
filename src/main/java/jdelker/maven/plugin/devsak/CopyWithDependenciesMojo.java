@@ -17,19 +17,9 @@
  */
 package jdelker.maven.plugin.devsak;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import jdelker.maven.plugin.devsak.util.DependencyUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.maven.artifact.ArtifactUtils;
-
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -59,6 +49,16 @@ import org.eclipse.aether.util.filter.AndDependencyFilter;
 import org.eclipse.aether.util.filter.PatternExclusionsDependencyFilter;
 import org.eclipse.aether.util.filter.PatternInclusionsDependencyFilter;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
 /**
  * Goal that copies an artifact, including its dependencies from the repository
  * to a defined location.
@@ -70,7 +70,12 @@ import org.eclipse.aether.util.filter.PatternInclusionsDependencyFilter;
 public class CopyWithDependenciesMojo extends AbstractMojo {
 
   public static final String TRACKING_FILENAME = "copy-with-dependencies.tracking";
-
+  private final Set<String> copiedArtifacts = new HashSet<>();
+  /**
+   * The Maven session
+   */
+  @Parameter(defaultValue = "${session}", readonly = true, required = true)
+  protected MavenSession session;
   /**
    * Collection of ArtifactItems to work on.
    * <p>
@@ -78,54 +83,51 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
    */
   @Parameter
   private List<ArtifactItem> artifactItems;
-
   /**
    * Track installed artifacts, so they are not copied on any subsequent build.
    */
   @Parameter(defaultValue = "true")
   private boolean artifactTracking;
-
   /**
    * Directory to store marker filesF
    */
   @Parameter(defaultValue = "${project.build.directory}/copied-artifacts", required = true)
   private File outputDirectory;
-
   /**
    * Directory to store marker files
    */
   @Parameter(defaultValue = "${project.build.directory}/.markers", required = true)
   private File markersDirectory;
-
-  /**
-   * The Maven session
-   */
-  @Parameter(defaultValue = "${session}", readonly = true, required = true)
-  protected MavenSession session;
-
   @Component
   private RepositorySystem repoSystem;
-
   @Parameter(defaultValue = "${repositorySystemSession}", readonly = true, required = true)
   private RepositorySystemSession repoSession;
-
   @Parameter(defaultValue = "${project.remoteProjectRepositories}", readonly = true, required = true)
   private List<RemoteRepository> remoteRepos;
 
-  private final Set<String> copiedArtifacts = new HashSet<>();
+  private static List<String> splitPatterns(String patterns) {
+    List<String> result = new ArrayList<>();
+    for (String p : patterns.split(",")) {
+      String trimmed = p.trim();
+      if (!trimmed.isEmpty()) {
+        result.add(trimmed);
+      }
+    }
+    return result;
+  }
 
   /**
    * Main entry into mojo.This method gets the ArtifactItems and iterates
    * through each one passing it to copyArtifact.
    *
-   * @throws MojoExecutionException with a message if an error occurs.
+   * @throws MojoExecutionException                       with a message if an error occurs.
    * @throws org.apache.maven.plugin.MojoFailureException when no artifactItems
-   * are present
+   *                                                      are present
    * @see ArtifactItem
    */
   @Override
   public void execute()
-          throws MojoExecutionException, MojoFailureException {
+      throws MojoExecutionException, MojoFailureException {
 
     if (artifactItems == null || artifactItems.isEmpty()) {
       throw new MojoFailureException("Either artifact or artifactItems is required ");
@@ -150,10 +152,11 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
    * copies it to the specified location.
    *
    * @param artifactItem containing the information about the Artifact
+   *
    * @throws MojoExecutionException with a message if an error occurs.
    */
   protected void copyArtifactWithDependencies(ArtifactItem artifactItem)
-          throws MojoExecutionException {
+      throws MojoExecutionException {
 
     // determine output directory
     File outputDir = artifactItem.getOutputDirectory();
@@ -170,15 +173,16 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
       ArtifactType artifactType = repoSession.getArtifactTypeRegistry().get(type);
       String extension = artifactType != null ? artifactType.getExtension() : type;
       String classifier = artifactItem.getClassifier() != null
-              ? artifactItem.getClassifier()
-              : (artifactType != null ? artifactType.getClassifier() : "");
+          ? artifactItem.getClassifier()
+          : (artifactType != null ? artifactType.getClassifier() : "");
 
       Artifact root = new DefaultArtifact(
-              artifactItem.getGroupId(), artifactItem.getArtifactId(),
-              classifier, extension, artifactItem.getVersion());
+          artifactItem.getGroupId(), artifactItem.getArtifactId(),
+          classifier, extension, artifactItem.getVersion()
+      );
 
       CollectRequest collectRequest =
-              new CollectRequest(new Dependency(root, JavaScopes.COMPILE), remoteRepos);
+          new CollectRequest(new Dependency(root, JavaScopes.COMPILE), remoteRepos);
       DependencyRequest request = new DependencyRequest(collectRequest, filter);
 
       DependencyResult result = repoSystem.resolveDependencies(repoSession, request);
@@ -198,10 +202,11 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
    *
    * @param artifact represents the file to copy.
    * @param destFile file name of destination file.
+   *
    * @throws MojoExecutionException with a message if an error occurs.
    */
   protected void copyFile(File artifact, File destFile)
-          throws MojoExecutionException {
+      throws MojoExecutionException {
     try {
       getLog().info("Copying " + artifact.getName() + " to " + destFile);
       FileUtils.copyFile(artifact, destFile);
@@ -258,17 +263,6 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
     }
 
     return filterList.isEmpty() ? null : new AndDependencyFilter(filterList);
-  }
-
-  private static List<String> splitPatterns(String patterns) {
-    List<String> result = new ArrayList<>();
-    for (String p : patterns.split(",")) {
-      String trimmed = p.trim();
-      if (!trimmed.isEmpty()) {
-        result.add(trimmed);
-      }
-    }
-    return result;
   }
 
   /**
@@ -437,7 +431,7 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
         return groupId + ":" + artifactId + ":" + Objects.toString(version, "?") + ":" + type;
       } else {
         return groupId + ":" + artifactId + ":" + classifier + ":" + Objects.toString(version, "?") + ":"
-                + type;
+            + type;
       }
     }
 
@@ -478,7 +472,7 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
 
     /**
      * @param excludes A comma separated list of items to exclude i.e.
-     * <code>**\/*.xml, **\/*.properties</code>
+     *                 <code>**\/*.xml, **\/*.properties</code>
      */
     public void setExcludes(String excludes) {
       this.excludes = excludes;
@@ -493,7 +487,7 @@ public class CopyWithDependenciesMojo extends AbstractMojo {
 
     /**
      * @param includes A comma separated list of items to include i.e.
-     * <code>**\/*.xml, **\/*.properties</code>
+     *                 <code>**\/*.xml, **\/*.properties</code>
      */
     public void setIncludes(String includes) {
       this.includes = includes;

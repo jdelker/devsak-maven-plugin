@@ -5,12 +5,12 @@ on:
     branches: [ "develop", "main" ]
   pull_request:
     branches: [ "develop" ]
-    
+
 jobs:
   build:
     strategy:
       matrix:
-        os: [ubuntu-latest]
+        os: [ ubuntu-latest ]
         java-version: [ 11, 17, 21 ]
       fail-fast: false
 

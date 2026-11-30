@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.github.jdelker</groupId>
@@ -33,7 +34,7 @@
     <url>https://github.com/jdelker/devsak-maven-plugin/issues</url>
     <system>GitHub Issues</system>
   </issueManagement>
-    
+
   <scm>
     <connection>scm:git:https://github.com/jdelker/devsak-maven-plugin.git</connection>
     <developerConnection>scm:git:ssh://git@github.com/jdelker/devsak-maven-plugin.git</developerConnection>
@@ -64,7 +65,7 @@
     <!--Dependency versions-->
     <httpclient.version>4.5.14</httpclient.version>
     <jaxb-runtime.version>4.0.0</jaxb-runtime.version>
-    
+
     <!--Plugin versions-->
     <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
     <maven.invoker-version>3.0.1</maven.invoker-version>
@@ -75,7 +76,7 @@
     <maven-gpg-plugin.version>3.0.1</maven-gpg-plugin.version>
     <maven-enforcer-plugin.version>3.3.0</maven-enforcer-plugin.version>
     <nexus-staging-maven-plugin.version>1.6.13</nexus-staging-maven-plugin.version>
-    
+
     <!-- mockserver -->
     <mockserver.version>5.15.0</mockserver.version>
     <mockserver.serverPort>18321</mockserver.serverPort>
@@ -212,7 +213,7 @@
         <targetPath>${project.build.directory}/it/files</targetPath>
       </testResource>
     </testResources>
-    
+
     <pluginManagement>
       <plugins>
         <plugin>
@@ -281,8 +282,8 @@
             <useSnapshotInHotfix>true</useSnapshotInHotfix>
             <skipTestProject>true</skipTestProject>
             <commitDevelopmentVersionAtStart>true</commitDevelopmentVersionAtStart>
-            <gitFlowConfig> 
-              <productionBranch>main</productionBranch> 
+            <gitFlowConfig>
+              <productionBranch>main</productionBranch>
             </gitFlowConfig>
           </configuration>
         </plugin>
@@ -353,7 +354,7 @@
       </plugin>
     </plugins>
   </reporting>
-    
+
   <profiles>
     <profile>
       <id>it</id>
@@ -419,7 +420,7 @@
         </plugins>
       </build>
     </profile>
-    
+
     <profile>
       <id>release</id>
       <repositories>
