@@ -5,14 +5,13 @@ on:
     branches: [ "develop", "main" ]
   pull_request:
     branches: [ "develop" ]
-  workflow_dispatch:
     
 jobs:
   build:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        java-version: [ 11, 19 ]
+        java-version: [ 11, 17, 21 ]
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
@@ -27,5 +26,17 @@ jobs:
           java-version: ${{ matrix.java-version }}
           maven-version: '3.9.2'
 
-      - name: Build with Maven
+      - name: Test Build with Maven
         run: mvn clean verify
+
+  snapshot:
+    needs: build
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    uses: ./.github/workflows/snapshot.yml
+    secrets: inherit
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+    secrets: inherit
