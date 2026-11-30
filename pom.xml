@@ -60,8 +60,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>11</maven.compiler.release>
     <maven.version>3.6.3</maven.version>
-    <supported.java.version>1.8</supported.java.version>
-        
+
     <!--Dependency versions-->
     <httpclient.version>4.5.14</httpclient.version>
     <jaxb-runtime.version>4.0.0</jaxb-runtime.version>
@@ -191,10 +190,6 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
           <version>${maven-compiler-plugin.version}</version>
-          <configuration>
-            <source>${supported.java.version}</source>
-            <target>${supported.java.version}</target>
-          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -276,7 +271,7 @@
                   <version>${maven.version}</version>
                 </requireMavenVersion>
                 <requireJavaVersion>
-                  <version>${supported.java.version}</version>
+                  <version>${maven.compiler.release}</version>
                 </requireJavaVersion>
               </rules>
             </configuration>
