@@ -54,7 +54,7 @@ public class DownloadMojo extends AbstractMojo {
   final static String[] DOWNLOAD_PLUGIN = new String[]{
     "com.googlecode.maven-download-plugin",
     "download-maven-plugin",
-    "1.6.7"
+    "1.13.0"
   };
 
   /**
