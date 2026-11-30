@@ -276,6 +276,11 @@
           <artifactId>gitflow-maven-plugin</artifactId>
           <version>1.20.0</version>
           <configuration>
+            <allowSnapshots>false</allowSnapshots>
+            <useSnapshotInRelease>true</useSnapshotInRelease>
+            <useSnapshotInHotfix>true</useSnapshotInHotfix>
+            <skipTestProject>true</skipTestProject>
+            <commitDevelopmentVersionAtStart>true</commitDevelopmentVersionAtStart>
             <gitFlowConfig> 
               <productionBranch>main</productionBranch> 
             </gitFlowConfig>
