@@ -28,15 +28,6 @@ jobs:
         with:
           maven-version: 3.9.16
 
-      - name: Debug credentials
-        run: |
-          echo "user length: ${#MAVEN_USERNAME}"
-          echo "token length: ${#MAVEN_PASSWORD}"
-          sed -E 's#(<(username|password)>).*(</)#\1***\3#' ~/.m2/settings.xml | grep -A4 '<server>'
-        env:
-          MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
-          MAVEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN }}
-
       - name: Build and push to Sonatype Snapshots Repository
         run: mvn --batch-mode clean deploy -DkipTests
         env:
